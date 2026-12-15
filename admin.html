@@ -30,3 +30,4 @@ function reset(){editing=null;$("form").reset();$("formTitle").textContent="Add 
 $("cancel").onclick=reset;
 $("form").onsubmit=async e=>{e.preventDefault();$("message").textContent="Saving...";const num=$("number").value.trim();const data={number:num,digits:num.replace(/\D/g,""),price:Number($("price").value),network:$("network").value,category:$("category").value,status:$("status").value};try{if(editing)await updateDoc(doc(db,"numbers",editing),data);else await addDoc(collection(db,"numbers"),data);reset();$("message").textContent="Saved."; }catch(err){$("message").textContent="Could not save: "+err.message+" — Check Firestore Security Rules."}};
 </script></body></html>
+<!-- Admin panel deployment refresh -->
