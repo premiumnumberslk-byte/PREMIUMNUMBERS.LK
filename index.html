@@ -99,6 +99,24 @@
   <a class="floating-whatsapp" href="https://wa.me/94703333392?text=Hello%20Premium%20Numbers.LK%2C%20I%20would%20like%20to%20know%20more." target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
   <button class="back-top" id="backTop" aria-label="Back to top"><i class="fa-solid fa-arrow-up"></i></button>
 
+  <div class="order-modal" id="orderModal" aria-hidden="true">
+    <div class="order-modal-backdrop" data-close-order></div>
+    <section class="order-dialog" role="dialog" aria-modal="true" aria-labelledby="orderTitle">
+      <button class="order-close" type="button" data-close-order aria-label="Close">&times;</button>
+      <div class="eyebrow">PREMIUM NUMBERS.LK</div>
+      <h2 id="orderTitle">Place Your Order</h2>
+      <p class="order-selected-number" id="orderSelectedNumber"></p>
+      <p class="order-selected-price" id="orderSelectedPrice"></p>
+      <form id="customerOrderForm">
+        <label for="orderCustomerName">Your name</label>
+        <input id="orderCustomerName" name="customerName" type="text" maxlength="80" required placeholder="Enter your name">
+        <label for="orderCustomerPhone">Phone number</label>
+        <input id="orderCustomerPhone" name="customerPhone" type="tel" maxlength="20" required placeholder="07X XXX XXXX">
+        <button class="btn btn-red order-submit" id="submitCustomerOrder" type="submit">CONFIRM ORDER</button>
+        <p class="order-form-message" id="orderFormMessage" role="status"></p>
+      </form>
+    </section>
+  </div>
   <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script type="module" src="script.js"></script>
