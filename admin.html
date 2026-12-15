@@ -11,21 +11,73 @@
 <label>Category</label><select id="category"><option value="premium">Premium</option><option value="gold">Gold</option><option value="platinum">Platinum</option></select>
 <label>Status</label><select id="status"><option value="available">Available</option><option value="sold">SOLD</option><option value="booked">Booked</option></select>
 <button type="submit" id="save">Add Number</button><button type="button" id="cancel" class="secondary hidden">Cancel</button></form><p id="message"></p></div>
-<div class="panel"><h2>All Numbers</h2><div id="list" class="grid"></div></div></section></main>
+<div class="panel"><h2>Customer Orders</h2><p class="muted">New customer requests appear here as PENDING. A number becomes SOLD only after you accept its order.</p><div id="ordersList" class="grid"></div></div><div class="panel"><h2>All Numbers</h2><div id="list" class="grid"></div></div></section></main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import {getFirestore,collection,addDoc,onSnapshot,doc,updateDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import {getFirestore,collection,addDoc,onSnapshot,doc,updateDoc,deleteDoc,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyBJWDfqs8SiCDBGiijfke__ysb1ekQkKZs",authDomain:"premiumnumberslk-849c6.firebaseapp.com",projectId:"premiumnumberslk-849c6",storageBucket:"premiumnumberslk-849c6.firebasestorage.app",messagingSenderId:"963107640081",appId:"1:963107640081:web:76e69329712c8ba20832b0"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),ADMIN="premiumnumbers.lk@gmail.com";
-const $=id=>document.getElementById(id);let editing=null,unsubscribe=null;
+const $=id=>document.getElementById(id);let editing=null,unsubscribe=null,unsubscribeOrders=null;
 $("login").onclick=async()=>{$("loginMessage").textContent="Opening Google sign-in...";try{const result=await signInWithPopup(auth,new GoogleAuthProvider());$("loginMessage").textContent="Signed in as: "+result.user.email;}catch(e){$("loginMessage").textContent="Login error: "+e.code+" — "+e.message;}};
 $("logout").onclick=()=>signOut(auth);
 onAuthStateChanged(auth,user=>{
  if(user&&user.email===ADMIN){$("loginBox").classList.add("hidden");$("admin").classList.remove("hidden");watch();}
- else{$("loginBox").classList.remove("hidden");$("admin").classList.add("hidden");if(user){$("loginMessage").textContent="Google account signed in: "+(user.email||"no email")+" — This account is not matching the admin email.";signOut(auth);}if(unsubscribe){unsubscribe();unsubscribe=null;}}
+ else{$("loginBox").classList.remove("hidden");$("admin").classList.add("hidden");if(user){$("loginMessage").textContent="Google account signed in: "+(user.email||"no email")+" — This account is not matching the admin email.";signOut(auth);}if(unsubscribe){unsubscribe();unsubscribe=null;}if(unsubscribeOrders){unsubscribeOrders();unsubscribeOrders=null;}}
 });
-function watch(){if(unsubscribe)unsubscribe();unsubscribe=onSnapshot(collection(db,"numbers"),s=>{const list=$("list");list.replaceChildren();s.forEach(d=>{const x=d.data(),card=document.createElement("div");card.className="item";const name=document.createElement("b");name.textContent=x.number||"No number";const info=document.createElement("p");info.className="muted";info.textContent="LKR "+Number(x.price||0).toLocaleString()+" · "+(x.network||"")+" · "+(x.status||"");const edit=document.createElement("button");edit.textContent="Edit";edit.onclick=()=>{editing=d.id;$("number").value=x.number||"";$("price").value=x.price||0;$("network").value=x.network||"Dialog";$("category").value=x.category||"premium";$("status").value=x.status||"available";$("formTitle").textContent="Edit Number";$("save").textContent="Save Changes";$("cancel").classList.remove("hidden");window.scrollTo(0,0)};const toggle=document.createElement("button");toggle.className="secondary";toggle.textContent=x.status==="sold"?"Set Available":"Mark SOLD";toggle.onclick=()=>updateDoc(doc(db,"numbers",d.id),{status:x.status==="sold"?"available":"sold"});const del=document.createElement("button");del.className="danger";del.textContent="Delete";del.onclick=async()=>{if(confirm("Delete "+x.number+"?"))await deleteDoc(doc(db,"numbers",d.id))};card.append(name,info,edit,toggle,del);list.append(card)});if(s.empty)list.textContent="No numbers added yet.";},e=>$("message").textContent="Firestore error: "+e.message)}
+function watch(){watchOrders();if(unsubscribe)unsubscribe();unsubscribe=onSnapshot(collection(db,"numbers"),s=>{const list=$("list");list.replaceChildren();s.forEach(d=>{const x=d.data(),card=document.createElement("div");card.className="item";const name=document.createElement("b");name.textContent=x.number||"No number";const info=document.createElement("p");info.className="muted";info.textContent="LKR "+Number(x.price||0).toLocaleString()+" · "+(x.network||"")+" · "+(x.status||"");const edit=document.createElement("button");edit.textContent="Edit";edit.onclick=()=>{editing=d.id;$("number").value=x.number||"";$("price").value=x.price||0;$("network").value=x.network||"Dialog";$("category").value=x.category||"premium";$("status").value=x.status||"available";$("formTitle").textContent="Edit Number";$("save").textContent="Save Changes";$("cancel").classList.remove("hidden");window.scrollTo(0,0)};const toggle=document.createElement("button");toggle.className="secondary";toggle.textContent=x.status==="sold"?"Set Available":"Mark SOLD";toggle.onclick=()=>updateDoc(doc(db,"numbers",d.id),{status:x.status==="sold"?"available":"sold"});const del=document.createElement("button");del.className="danger";del.textContent="Delete";del.onclick=async()=>{if(confirm("Delete "+x.number+"?"))await deleteDoc(doc(db,"numbers",d.id))};card.append(name,info,edit,toggle,del);list.append(card)});if(s.empty)list.textContent="No numbers added yet.";},e=>$("message").textContent="Firestore error: "+e.message)}
+
+function watchOrders(){
+ if(unsubscribeOrders)unsubscribeOrders();
+ unsubscribeOrders=onSnapshot(collection(db,"orders"),snapshot=>{
+  const list=$("ordersList");list.replaceChildren();
+  const orders=snapshot.docs.slice().sort((a,b)=>{
+   const ap=a.data().status==="pending"?0:1,bp=b.data().status==="pending"?0:1;
+   if(ap!==bp)return ap-bp;
+   return (b.data().createdAt?.seconds||0)-(a.data().createdAt?.seconds||0);
+  });
+  orders.forEach(orderDoc=>{
+   const x=orderDoc.data(),card=document.createElement("div");card.className="item";
+   const heading=document.createElement("b");heading.textContent=x.number||"Number order";
+   const info=document.createElement("p");info.className="muted";
+   info.textContent="Price: LKR "+Number(x.price||0).toLocaleString()+" · Customer: "+(x.customerName||"")+" · Phone: "+(x.customerPhone||"");
+   const status=document.createElement("p");status.className="muted";status.textContent="Status: "+String(x.status||"pending").toUpperCase();
+   card.append(heading,info,status);
+   if(x.status==="pending"){
+    const accept=document.createElement("button");accept.textContent="ACCEPT";accept.onclick=()=>acceptOrder(orderDoc.id);
+    const reject=document.createElement("button");reject.textContent="REJECT";reject.className="danger";reject.onclick=()=>rejectOrder(orderDoc.id);
+    card.append(accept,reject);
+   }
+   list.append(card);
+  });
+  if(!orders.length)list.textContent="No customer orders yet.";
+ },error=>$("ordersList").textContent="Could not load orders: "+error.message);
+}
+async function acceptOrder(orderId){
+ if(!confirm("Accept this order? The number will become SOLD."))return;
+ try{
+  await runTransaction(db,async transaction=>{
+   const orderRef=doc(db,"orders",orderId),orderSnap=await transaction.get(orderRef);
+   if(!orderSnap.exists())throw new Error("Order not found.");
+   const order=orderSnap.data();
+   if(order.status!=="pending")throw new Error("This order is no longer pending.");
+   const numberRef=doc(db,"numbers",order.numberId),numberSnap=await transaction.get(numberRef);
+   if(!numberSnap.exists())throw new Error("The number listing no longer exists.");
+   if(String(numberSnap.data().status||"available").toLowerCase()!=="available")throw new Error("This number is no longer available. It was not marked SOLD again.");
+   transaction.update(numberRef,{status:"sold"});
+   transaction.update(orderRef,{status:"accepted",updatedAt:serverTimestamp()});
+  });
+  $("message").textContent="Order accepted. Number marked SOLD.";
+ }catch(error){$("message").textContent="Could not accept order: "+error.message;}
+}
+async function rejectOrder(orderId){
+ if(!confirm("Reject this order? The number will remain AVAILABLE."))return;
+ try{
+  await updateDoc(doc(db,"orders",orderId),{status:"rejected",updatedAt:serverTimestamp()});
+  $("message").textContent="Order rejected. Number remains AVAILABLE.";
+ }catch(error){$("message").textContent="Could not reject order: "+error.message;}
+}
+
 function reset(){editing=null;$("form").reset();$("formTitle").textContent="Add Number";$("save").textContent="Add Number";$("cancel").classList.add("hidden")}
 $("cancel").onclick=reset;
 $("form").onsubmit=async e=>{e.preventDefault();$("message").textContent="Saving...";const num=$("number").value.trim();const data={number:num,digits:num.replace(/\D/g,""),price:Number($("price").value),network:$("network").value,category:$("category").value,status:$("status").value};try{if(editing)await updateDoc(doc(db,"numbers",editing),data);else await addDoc(collection(db,"numbers"),data);reset();$("message").textContent="Saved."; }catch(err){$("message").textContent="Could not save: "+err.message+" — Check Firestore Security Rules."}};
