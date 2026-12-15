@@ -34,6 +34,7 @@ const whatsappUrl = (number) => {
   const message = `Hello Premium Numbers.LK! I am interested in the VIP number ${number}. Please send me more details about availability and price.`;
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 };
+const whatsappUrlForOrder = (message) => `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[char]));
@@ -127,6 +128,9 @@ function openOrderForm(item) {
   $("#orderSelectedNumber").textContent = item.number;
   $("#orderSelectedPrice").textContent = money(item.price);
   $("#orderFormMessage").textContent = "";
+  orderForm.hidden = false;
+  $("#orderPaymentDetails").hidden = true;
+  $("#sendOrderWhatsApp").href = "#";
   $("#submitCustomerOrder").disabled = false;
   $("#submitCustomerOrder").textContent = "CONFIRM ORDER";
   orderModal.classList.add("is-open");
@@ -168,9 +172,18 @@ orderForm.addEventListener("submit", async event => {
       status: "pending",
       createdAt: serverTimestamp()
     });
+    const message = [
+      "Hello Premium Numbers.LK, I placed a new order.",
+      "Customer: " + customerName,
+      "Phone: " + customerPhone,
+      "Number: " + selectedOrderNumber.number,
+      "Price: " + money(selectedOrderNumber.price),
+      "I will send the bank payment receipt for verification."
+    ].join("\\n");
+    $("#sendOrderWhatsApp").href = whatsappUrlForOrder(message);
     orderForm.reset();
-    $("#orderFormMessage").textContent = "Your order was sent. We will contact you soon.";
-    submit.textContent = "ORDER SENT";
+    orderForm.hidden = true;
+    $("#orderPaymentDetails").hidden = false;
     selectedOrderNumber = null;
   } catch (error) {
     console.error("Could not submit order:", error);
