@@ -19,3 +19,14 @@
 .order-submit{width:100%;margin-top:20px;justify-content:center}
 .order-submit:disabled{opacity:.65;cursor:wait}
 .order-form-message{min-height:20px;color:#f3b3b8;font-size:13px;line-height:1.5}
+
+/* Bank details shown only inside the BUY NOW order flow */
+.order-payment-details{margin-top:18px;padding:18px;background:#090909;border:1px solid #353535;border-radius:10px}
+.order-payment-details[hidden]{display:none}
+.order-payment-details h3{font:700 20px Outfit,Arial,sans-serif;margin:0 0 5px}
+.payment-note{font-size:12px;color:#aaa;margin:0 0 14px}
+.payment-detail-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #292929;font-size:12px}
+.payment-detail-row span{color:#999}
+.payment-detail-row strong{text-align:right;overflow-wrap:anywhere}
+.order-payment-details .order-submit{width:100%;margin-top:18px}
+.order-dialog form[hidden]{display:none}
