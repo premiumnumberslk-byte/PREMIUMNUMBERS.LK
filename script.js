@@ -3,7 +3,7 @@ const WHATSAPP_NUMBER = "94703333392"; // International format, no plus sign
 
 // DEMONSTRATION LISTINGS ONLY. Replace with your real inventory and verified prices.
 const NUMBER_DATA = [
-  {id:1, number:"0777 123 123", digits:"0777123123", network:"Dialog", category:"premium", price:25000, status:"available"},
+  {id:1, number:"0777 123 123", digits:"", network:"Dialog", 0252249171ategory:"premium", price:25000, status:"available"},
   {id:2, number:"07777 10001", digits:"0777710001", network:"Dialog", category:"gold", price:125000, status:"available"},
   {id:3, number:"077777 1234", digits:"0777771234", network:"Mobitel", category:"platinum", price:650000, status:"booked"},
   {id:4, number:"0777 777 123", digits:"0777777123", network:"Hutch", category:"gold", price:185000, status:"available"},
