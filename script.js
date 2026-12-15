@@ -1,6 +1,6 @@
 /* PREMIUM NUMBERS.LK — live catalogue from Firebase */
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { getFirestore, collection, onSnapshot, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
 const WHATSAPP_NUMBER = "94703333392";
 const firebaseConfig = {
@@ -61,7 +61,7 @@ function renderCard(item, query) {
   const status = String(item.status || "available").toLowerCase();
   const isAvailable = status === "available";
   const button = isAvailable
-    ? `<a class="btn btn-red" href="${whatsappUrl(item.number)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp Inquiry</a>`
+    ? `<button class="btn btn-red buy-number-btn" type="button" data-number-id="${escapeHtml(item.id)}"><i class="fa-solid fa-cart-shopping"></i> BUY NOW</button>`
     : `<button class="btn btn-outline" type="button" disabled>${status === "sold" ? "Sold Out" : "Currently Booked"}</button>`;
   return `<article class="number-card" data-aos="fade-up">
     <div class="number-card-top"><span class="network-tag">${escapeHtml(item.network || "")}</span><span class="status-tag ${escapeHtml(status)}">${categoryLabel(status)}</span></div>
@@ -114,6 +114,70 @@ document.querySelectorAll("[data-category-link]").forEach(link => {
     categoryFilter.value = link.dataset.categoryLink;
     renderListings();
   });
+});
+
+
+/* Customer order form: new orders stay PENDING until the admin accepts them. */
+const orderModal = $("#orderModal");
+const orderForm = $("#customerOrderForm");
+let selectedOrderNumber = null;
+function openOrderForm(item) {
+  if (!item || String(item.status).toLowerCase() !== "available") return;
+  selectedOrderNumber = item;
+  $("#orderSelectedNumber").textContent = item.number;
+  $("#orderSelectedPrice").textContent = money(item.price);
+  $("#orderFormMessage").textContent = "";
+  $("#submitCustomerOrder").disabled = false;
+  $("#submitCustomerOrder").textContent = "CONFIRM ORDER";
+  orderModal.classList.add("is-open");
+  orderModal.setAttribute("aria-hidden", "false");
+  $("#orderCustomerName").focus();
+}
+function closeOrderForm() {
+  orderModal.classList.remove("is-open");
+  orderModal.setAttribute("aria-hidden", "true");
+}
+orderModal.querySelectorAll("[data-close-order]").forEach(button => button.addEventListener("click", closeOrderForm));
+document.addEventListener("keydown", event => { if (event.key === "Escape" && orderModal.classList.contains("is-open")) closeOrderForm(); });
+grid.addEventListener("click", event => {
+  const button = event.target.closest(".buy-number-btn");
+  if (!button) return;
+  const item = NUMBER_DATA.find(entry => entry.id === button.dataset.numberId);
+  openOrderForm(item);
+});
+orderForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!selectedOrderNumber || String(selectedOrderNumber.status).toLowerCase() !== "available") return;
+  const customerName = $("#orderCustomerName").value.trim();
+  const customerPhone = $("#orderCustomerPhone").value.trim();
+  if (customerName.length < 2 || customerPhone.replace(/\D/g, "").length < 9) {
+    $("#orderFormMessage").textContent = "Please enter a valid name and phone number.";
+    return;
+  }
+  const submit = $("#submitCustomerOrder");
+  submit.disabled = true;
+  submit.textContent = "SENDING...";
+  $("#orderFormMessage").textContent = "";
+  try {
+    await addDoc(collection(db, "orders"), {
+      numberId: selectedOrderNumber.id,
+      number: selectedOrderNumber.number,
+      price: Number(selectedOrderNumber.price || 0),
+      customerName,
+      customerPhone,
+      status: "pending",
+      createdAt: serverTimestamp()
+    });
+    orderForm.reset();
+    $("#orderFormMessage").textContent = "Your order was sent. We will contact you soon.";
+    submit.textContent = "ORDER SENT";
+    selectedOrderNumber = null;
+  } catch (error) {
+    console.error("Could not submit order:", error);
+    $("#orderFormMessage").textContent = "Could not send your order. Please contact us on WhatsApp.";
+    submit.disabled = false;
+    submit.textContent = "TRY AGAIN";
+  }
 });
 
 const menuToggle = $("#menuToggle"), mainNav = $("#mainNav");
