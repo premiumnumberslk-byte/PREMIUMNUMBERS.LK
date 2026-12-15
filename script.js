@@ -1,18 +1,20 @@
-/* PREMIUM NUMBERS.LK — catalogue and interactions */
-const WHATSAPP_NUMBER = "94703333392"; // International format, no plus sign
+/* PREMIUM NUMBERS.LK — live catalogue from Firebase */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
-// DEMONSTRATION LISTINGS ONLY. Replace with your real inventory and verified prices.
-const NUMBER_DATA = [
-  {id:1, number:"0777 500 500 ", digits:"", network:"Dialog", 0252249171 ategory:"premium", price:25000, status:"available"},
-  {id:2, number:"07777 100000", digits:"0777710001", network:"Dialog", category:"gold", price:125000, status:"available"},
-  {id:3, number:"077777 1234", digits:"0777771234", network:"Mobitel", category:"platinum", price:650000, status:"booked"},
-  {id:4, number:"0777 777 123", digits:"0777777123", network:"Hutch", category:"gold", price:185000, status:"available"},
-  {id:5, number:"071 111 1111", digits:"0711111111", network:"Mobitel", category:"premium", price:45000, status:"available"},
-  {id:6, number:"078 222 1 222", digits:"0782221222", network:"Airtel", category:"premium", price:75000, status:"sold"},
-  {id:7, number:"075 800 8000", digits:"0758008000", network:"Hutch", category:"platinum", price:950000, status:"available"},
-  {id:8, number:"076 555 5555", digits:"0765555555", network:"Dialog", category:"gold", price:320000, status:"available"},
-  {id:9, number:"070 123 1234", digits:"0701231234", network:"Airtel", category:"premium", price:18000, status:"available"}
-];
+const WHATSAPP_NUMBER = "94703333392";
+const firebaseConfig = {
+  apiKey: "AIzaSyBJWDfqs8SiCDBGiijfke__ysb1ekQkKZs",
+  authDomain: "premiumnumberslk-849c6.firebaseapp.com",
+  projectId: "premiumnumberslk-849c6",
+  storageBucket: "premiumnumberslk-849c6.firebasestorage.app",
+  messagingSenderId: "963107640081",
+  appId: "1:963107640081:web:76e69329712c8ba20832b0"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+let NUMBER_DATA = [];
 
 const $ = (selector) => document.querySelector(selector);
 const grid = $("#numberGrid");
@@ -23,8 +25,11 @@ const sortFilter = $("#sortFilter");
 const availableOnly = $("#availableOnly");
 const emptyState = $("#emptyState");
 
-const money = (value) => "LKR " + Number(value).toLocaleString("en-LK");
-const categoryLabel = (value) => value.charAt(0).toUpperCase() + value.slice(1);
+const money = (value) => "LKR " + Number(value || 0).toLocaleString("en-LK");
+const categoryLabel = (value) => {
+  const text = String(value || "premium");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
 const whatsappUrl = (number) => {
   const message = `Hello Premium Numbers.LK! I am interested in the VIP number ${number}. Please send me more details about availability and price.`;
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
@@ -40,7 +45,6 @@ function highlightedNumber(number, query) {
   const digits = number.replace(/\D/g, "");
   const start = digits.indexOf(digitsQuery);
   if (start < 0) return safe;
-  // Highlight matching digit pattern in the displayed string while preserving spacing.
   let digitIndex = 0, output = "", active = false;
   for (const char of number) {
     if (/\d/.test(char)) {
@@ -54,15 +58,15 @@ function highlightedNumber(number, query) {
   return output;
 }
 function renderCard(item, query) {
-  const status = item.status.toLowerCase();
+  const status = String(item.status || "available").toLowerCase();
   const isAvailable = status === "available";
   const button = isAvailable
     ? `<a class="btn btn-red" href="${whatsappUrl(item.number)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp Inquiry</a>`
     : `<button class="btn btn-outline" type="button" disabled>${status === "sold" ? "Sold Out" : "Currently Booked"}</button>`;
   return `<article class="number-card" data-aos="fade-up">
-    <div class="number-card-top"><span class="network-tag">${escapeHtml(item.network)}</span><span class="status-tag ${status}">${categoryLabel(status)}</span></div>
+    <div class="number-card-top"><span class="network-tag">${escapeHtml(item.network || "")}</span><span class="status-tag ${escapeHtml(status)}">${categoryLabel(status)}</span></div>
     <div class="number-category">${categoryLabel(item.category)} Number</div>
-    <div class="number-value">${highlightedNumber(item.number, query)}</div>
+    <div class="number-value">${highlightedNumber(item.number || "", query)}</div>
     <div class="number-price">${money(item.price)} <small>/ ONE-TIME LISTED PRICE</small></div>
     ${button}
   </article>`;
@@ -71,15 +75,17 @@ function getFilteredData() {
   const query = searchInput.value.trim();
   const digitsQuery = query.replace(/\D/g, "");
   let results = NUMBER_DATA.filter(item => {
-    const matchesSearch = !query || item.number.toLowerCase().includes(query.toLowerCase()) ||
-      (digitsQuery && item.digits.includes(digitsQuery));
+    const number = String(item.number || "");
+    const digits = String(item.digits || number.replace(/\D/g, ""));
+    const matchesSearch = !query || number.toLowerCase().includes(query.toLowerCase()) ||
+      (digitsQuery && digits.includes(digitsQuery));
     const matchesCategory = categoryFilter.value === "all" || item.category === categoryFilter.value;
     const matchesNetwork = networkFilter.value === "all" || item.network === networkFilter.value;
     const matchesAvailability = !availableOnly.checked || item.status === "available";
     return matchesSearch && matchesCategory && matchesNetwork && matchesAvailability;
   });
-  if (sortFilter.value === "low") results.sort((a,b) => a.price-b.price);
-  if (sortFilter.value === "high") results.sort((a,b) => b.price-a.price);
+  if (sortFilter.value === "low") results.sort((a,b) => Number(a.price)-Number(b.price));
+  if (sortFilter.value === "high") results.sort((a,b) => Number(b.price)-Number(a.price));
   return results;
 }
 function renderListings() {
@@ -87,7 +93,7 @@ function renderListings() {
   grid.innerHTML = results.map(item => renderCard(item, searchInput.value.trim())).join("");
   emptyState.hidden = results.length !== 0;
   grid.hidden = results.length === 0;
-  $("#resultsCount").textContent = `Showing ${results.length} of ${NUMBER_DATA.length} demonstration listings`;
+  $("#resultsCount").textContent = `Showing ${results.length} of ${NUMBER_DATA.length} listed numbers`;
   if (window.AOS) AOS.refresh();
 }
 function clearFilters() {
@@ -135,4 +141,28 @@ window.addEventListener("load", () => {
   setTimeout(() => $("#loader").classList.add("hide"), 350);
 });
 if (window.AOS) AOS.init({duration:650, once:true, offset:60});
-renderListings();
+
+// Only records created and managed in the Admin Panel are shown publicly.
+onSnapshot(collection(db, "numbers"), snapshot => {
+  NUMBER_DATA = snapshot.docs.map(entry => {
+    const data = entry.data();
+    return {
+      id: entry.id,
+      number: String(data.number || ""),
+      digits: String(data.digits || String(data.number || "").replace(/\D/g, "")),
+      network: String(data.network || ""),
+      category: String(data.category || "premium"),
+      price: Number(data.price || 0),
+      status: String(data.status || "available").toLowerCase()
+    };
+  });
+  renderListings();
+}, error => {
+  console.error("Could not load numbers from Firestore:", error);
+  $("#resultsCount").textContent = "Numbers could not be loaded. Please try again later.";
+  grid.innerHTML = "";
+  grid.hidden = true;
+  emptyState.hidden = false;
+  emptyState.querySelector("h3").textContent = "Unable to Load Numbers";
+  emptyState.querySelector("p").textContent = "Please refresh the page or contact us on WhatsApp.";
+});
