@@ -115,6 +115,16 @@
         <button class="btn btn-red order-submit" id="submitCustomerOrder" type="submit">CONFIRM ORDER</button>
         <p class="order-form-message" id="orderFormMessage" role="status"></p>
       </form>
+      <div class="order-payment-details" id="orderPaymentDetails" hidden>
+        <h3>Bank Transfer Details</h3>
+        <p class="payment-note">Please transfer the payment for your selected number to this account.</p>
+        <div class="payment-detail-row"><span>Bank</span><strong>Bank of Ceylon (BOC)</strong></div>
+        <div class="payment-detail-row"><span>Account Name</span><strong>K.T.D.Y Madunanda</strong></div>
+        <div class="payment-detail-row"><span>Account Number</span><strong>75585906</strong></div>
+        <div class="payment-detail-row"><span>Branch</span><strong>Eppawala</strong></div>
+        <a class="btn btn-red order-submit" id="sendOrderWhatsApp" href="#" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> SEND ORDER TO WHATSAPP</a>
+        <p class="order-form-message">Your order is PENDING until we verify the payment and accept it. The number is not SOLD yet.</p>
+      </div>
     </section>
   </div>
   <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
