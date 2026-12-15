@@ -179,7 +179,7 @@ orderForm.addEventListener("submit", async event => {
       "Number: " + selectedOrderNumber.number,
       "Price: " + money(selectedOrderNumber.price),
       "I will send the bank payment receipt for verification."
-    ].join("\\n");
+    ].join("\n");
     $("#sendOrderWhatsApp").href = whatsappUrlForOrder(message);
     orderForm.reset();
     orderForm.hidden = true;
