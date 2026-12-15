@@ -15,7 +15,7 @@
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import {getFirestore,collection,addDoc,onSnapshot,doc,updateDoc,deleteDoc,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import {getFirestore,collection,addDoc,onSnapshot,doc,getDoc,updateDoc,deleteDoc,runTransaction,serverTimestamp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyBJWDfqs8SiCDBGiijfke__ysb1ekQkKZs",authDomain:"premiumnumberslk-849c6.firebaseapp.com",projectId:"premiumnumberslk-849c6",storageBucket:"premiumnumberslk-849c6.firebasestorage.app",messagingSenderId:"963107640081",appId:"1:963107640081:web:76e69329712c8ba20832b0"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),ADMIN="premiumnumbers.lk@gmail.com";
 const $=id=>document.getElementById(id);let editing=null,unsubscribe=null,unsubscribeOrders=null;
@@ -67,7 +67,22 @@ async function acceptOrder(orderId){
    transaction.update(numberRef,{status:"sold"});
    transaction.update(orderRef,{status:"accepted",updatedAt:serverTimestamp()});
   });
-  $("message").textContent="Order accepted. Number marked SOLD.";
+  const acceptedOrder = (await getDoc(doc(db,"orders",orderId))).data();
+  const soldMessage = [
+   "PREMIUMNUMBERS.LK — ORDER ACCEPTED / SOLD",
+   "Customer: " + (acceptedOrder.customerName || ""),
+   "Phone: " + (acceptedOrder.customerPhone || ""),
+   "Number: " + (acceptedOrder.number || ""),
+   "Price: LKR " + Number(acceptedOrder.price || 0).toLocaleString(),
+   "Status: SOLD"
+  ].join("\\n");
+  const waLink = document.createElement("a");
+  waLink.href = "https://wa.me/94703333392?text=" + encodeURIComponent(soldMessage);
+  waLink.target = "_blank";
+  waLink.rel = "noopener";
+  waLink.textContent = "Open WhatsApp SOLD update";
+  waLink.style.cssText = "display:inline-block;margin-top:8px;padding:10px 12px;background:#168b48;color:#fff;border-radius:7px;text-decoration:none;font-weight:bold";
+  $("message").replaceChildren(document.createTextNode("Order accepted. Number marked SOLD. "), waLink);
  }catch(error){$("message").textContent="Could not accept order: "+error.message;}
 }
 async function rejectOrder(orderId){
