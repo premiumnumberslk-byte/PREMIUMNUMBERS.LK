@@ -14,12 +14,13 @@
 <div class="panel"><h2>All Numbers</h2><div id="list" class="grid"></div></div></section></main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {getAuth,GoogleAuthProvider,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {getFirestore,collection,addDoc,onSnapshot,doc,updateDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyBJWDfqs8SiCDBGiijfke__ysb1ekQkKZs",authDomain:"premiumnumberslk-849c6.firebaseapp.com",projectId:"premiumnumberslk-849c6",storageBucket:"premiumnumberslk-849c6.firebasestorage.app",messagingSenderId:"963107640081",appId:"1:963107640081:web:76e69329712c8ba20832b0"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),ADMIN="premiumnumbers.lk@gmail.com";
 const $=id=>document.getElementById(id);let editing=null,unsubscribe=null;
-$("login").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){$("loginMessage").textContent=e.message}};
+getRedirectResult(auth).catch(e=>{$("loginMessage").textContent=e.message});
+$("login").onclick=async()=>{try{await signInWithRedirect(auth,new GoogleAuthProvider())}catch(e){$("loginMessage").textContent=e.message}};
 $("logout").onclick=()=>signOut(auth);
 onAuthStateChanged(auth,user=>{
  if(user&&user.email===ADMIN){$("loginBox").classList.add("hidden");$("admin").classList.remove("hidden");watch();}
