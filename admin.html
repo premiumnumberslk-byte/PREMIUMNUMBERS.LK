@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Premium Numbers LK Admin</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px;background:#080808;color:#fff;font:15px Arial,sans-serif}.wrap{max-width:900px;margin:auto}h1 span{color:#e21b2d}.panel{background:#151515;border:1px solid #333;border-radius:12px;padding:20px;margin:18px 0}label{display:block;color:#bbb;margin-top:10px}input,select{width:100%;padding:12px;margin-top:6px;background:#080808;color:#fff;border:1px solid #555;border-radius:7px}button{padding:11px 15px;margin:8px 5px 0 0;border:0;border-radius:7px;background:#e21b2d;color:#fff;font-weight:bold;cursor:pointer}.secondary{background:#444}.danger{background:#8e1722}.hidden{display:none}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.item{background:#222;border:1px solid #444;border-radius:9px;padding:14px}.muted{color:#bbb;font-size:13px}#message{color:#ffb3b9;white-space:pre-wrap}
+</style></head><body><main class="wrap"><h1>PREMIUM<span>NUMBERS</span>.LK — ADMIN</h1>
+<section id="loginBox" class="panel"><h2>Admin Login</h2><p class="muted">Use the authorized Google account.</p><button id="login">Continue with Google</button><p id="loginMessage"></p></section>
+<section id="admin" class="hidden"><div class="panel"><button id="logout" class="secondary">Logout</button><h2 id="formTitle">Add Number</h2><form id="form">
+<label>Phone number</label><input id="number" required placeholder="07X XXX XXXX">
+<label>Price (LKR)</label><input id="price" type="number" min="0" required>
+<label>Network</label><select id="network"><option>Dialog</option><option>Mobitel</option><option>Hutch</option><option>Airtel</option></select>
+<label>Category</label><select id="category"><option value="premium">Premium</option><option value="gold">Gold</option><option value="platinum">Platinum</option></select>
+<label>Status</label><select id="status"><option value="available">Available</option><option value="sold">SOLD</option><option value="booked">Booked</option></select>
+<button type="submit" id="save">Add Number</button><button type="button" id="cancel" class="secondary hidden">Cancel</button></form><p id="message"></p></div>
+<div class="panel"><h2>All Numbers</h2><div id="list" class="grid"></div></div></section></main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import {getFirestore,collection,addDoc,onSnapshot,doc,updateDoc,deleteDoc} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyBJWDfqs8SiCDBGiijfke__ysb1ekQkKZs",authDomain:"premiumnumberslk-849c6.firebaseapp.com",projectId:"premiumnumberslk-849c6",storageBucket:"premiumnumberslk-849c6.firebasestorage.app",messagingSenderId:"963107640081",appId:"1:963107640081:web:76e69329712c8ba20832b0"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),ADMIN="premiumnumbers.lk@gmail.com";
+const $=id=>document.getElementById(id);let editing=null,unsubscribe=null;
+$("login").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){$("loginMessage").textContent=e.message}};
+$("logout").onclick=()=>signOut(auth);
+onAuthStateChanged(auth,user=>{
+ if(user&&user.email===ADMIN){$("loginBox").classList.add("hidden");$("admin").classList.remove("hidden");watch();}
+ else{$("loginBox").classList.remove("hidden");$("admin").classList.add("hidden");if(user)signOut(auth);if(unsubscribe){unsubscribe();unsubscribe=null;}}
+});
+function watch(){if(unsubscribe)unsubscribe();unsubscribe=onSnapshot(collection(db,"numbers"),s=>{const list=$("list");list.replaceChildren();s.forEach(d=>{const x=d.data(),card=document.createElement("div");card.className="item";const name=document.createElement("b");name.textContent=x.number||"No number";const info=document.createElement("p");info.className="muted";info.textContent="LKR "+Number(x.price||0).toLocaleString()+" · "+(x.network||"")+" · "+(x.status||"");const edit=document.createElement("button");edit.textContent="Edit";edit.onclick=()=>{editing=d.id;$("number").value=x.number||"";$("price").value=x.price||0;$("network").value=x.network||"Dialog";$("category").value=x.category||"premium";$("status").value=x.status||"available";$("formTitle").textContent="Edit Number";$("save").textContent="Save Changes";$("cancel").classList.remove("hidden");window.scrollTo(0,0)};const toggle=document.createElement("button");toggle.className="secondary";toggle.textContent=x.status==="sold"?"Set Available":"Mark SOLD";toggle.onclick=()=>updateDoc(doc(db,"numbers",d.id),{status:x.status==="sold"?"available":"sold"});const del=document.createElement("button");del.className="danger";del.textContent="Delete";del.onclick=async()=>{if(confirm("Delete "+x.number+"?"))await deleteDoc(doc(db,"numbers",d.id))};card.append(name,info,edit,toggle,del);list.append(card)});if(s.empty)list.textContent="No numbers added yet.";},e=>$("message").textContent="Firestore error: "+e.message)}
+function reset(){editing=null;$("form").reset();$("formTitle").textContent="Add Number";$("save").textContent="Add Number";$("cancel").classList.add("hidden")}
+$("cancel").onclick=reset;
+$("form").onsubmit=async e=>{e.preventDefault();$("message").textContent="Saving...";const num=$("number").value.trim();const data={number:num,digits:num.replace(/\D/g,""),price:Number($("price").value),network:$("network").value,category:$("category").value,status:$("status").value};try{if(editing)await updateDoc(doc(db,"numbers",editing),data);else await addDoc(collection(db,"numbers"),data);reset();$("message").textContent="Saved."; }catch(err){$("message").textContent="Could not save: "+err.message+" — Check Firestore Security Rules."}};
+</script></body></html>
