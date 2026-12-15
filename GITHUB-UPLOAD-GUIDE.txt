@@ -1,0 +1,26 @@
+GITHUB UPLOAD CHECKLIST — PREMIUM NUMBERS.LK
+
+1. Extract PremiumNumbersLK_GitHub_Ready.zip.
+2. Go to https://github.com and sign in.
+3. Click New repository.
+4. Repository name suggestion: premium-numbers-lk
+5. Choose Public if you want the website publicly viewable.
+6. Create the repository.
+7. Click Add file -> Upload files.
+8. Upload the CONTENTS of this folder (not the ZIP file itself):
+   - index.html
+   - style.css
+   - script.js
+   - logo.webp
+   - README.md
+   - .gitignore
+9. Commit changes.
+10. For free website hosting, open Settings -> Pages.
+11. Choose Deploy from a branch -> main -> /(root) -> Save.
+12. Wait for the GitHub Pages URL to appear.
+
+IMPORTANT:
+- Keep index.html in the repository root.
+- Keep logo.webp beside index.html.
+- Demo phone numbers and prices in script.js must be replaced with your actual listings before launch.
+- This project is static HTML/CSS/JavaScript; no build command is needed.
